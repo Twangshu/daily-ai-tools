@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>字笺 · 一句话，一张图</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#202626;background:#f9f9f5;font:16px/1.45 system-ui,"Microsoft YaHei",sans-serif}header,main{width:min(1180px,92%);margin:auto}header,section>div,.line,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{height:90px;border-bottom:1px solid #dcdfd9}h1{font-size:25px;letter-spacing:3px;display:flex;align-items:center;gap:13px}h1:before{content:"";display:block;width:32px;height:32px;background:linear-gradient(135deg,#ee6746 49%,transparent 50% 55%,#212d29 56%);border-radius:55% 0}small,.dim{font-size:13px;color:#626b68;font-weight:450;letter-spacing:1px}.local{display:flex;align-items:center;gap:8px}.local:before{width:8px;height:8px;background:#41836c;border-radius:50%;content:""}main{display:grid;grid-template-columns:370px 1fr;gap:56px;padding:36px 0 48px}aside{padding:4px 0}textarea,input,button{font:inherit;color:inherit;border-radius:10px;padding:12px 14px;border:1px solid #d6dad4;background:#fff;width:100%}button{cursor:pointer;line-height:1.2;font-size:15px;white-space:nowrap;transition:background .16s}button:hover{background:#f2f3ee}button:focus-visible,input:focus,textarea:focus{outline:3px solid #cd7345;outline-offset:2px}label,.label{font-weight:650;display:block;margin:0 0 10px;font-size:15px}.row{margin-bottom:10px}.row label{margin:0}.line{margin:0 0 23px;gap:8px}textarea{resize:vertical;line-height:1.6;min-height:110px}input,textarea{display:block;margin:0 0 21px}.line button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:12px 6px}button[aria-pressed=true]{border-color:#1d312d;box-shadow:inset 0 0 0 1px #1d312d;background:#f0f3ed}i{height:18px;width:18px;border-radius:50%;display:block}.primary{background:#1b2b28;color:white;border:0;font-weight:650;font-size:17px;padding:16px}.primary:hover{background:#355049}button:disabled{opacity:.43;cursor:not-allowed}section{display:flex;flex-direction:column;min-width:0}section>div{padding:0 0 14px}.stage{min-height:550px;flex:1;display:grid;place-items:center;background-color:#eaece8;background-image:radial-gradient(#d8dbd5 1px,transparent 1px);background-size:14px 14px;border-radius:18px;padding:34px;position:relative}canvas{position:absolute;inset:0;margin:auto;display:block;filter:drop-shadow(0 14px 17px #14271f26)}#msg{font-size:14px;margin-top:10px;color:#a14220;min-height:22px}.minor{color:#68716a;font-size:13px;line-height:1.5}#reset{width:auto;padding:4px 0;color:#52645c;background:transparent;border:none;font-size:13px;text-decoration:underline}
+@media(max-width:860px){main{grid-template-columns:1fr;gap:22px;padding-top:20px}header{height:64px}h1 small{display:none}section{grid-row:1}.stage{min-height:0;height:clamp(240px,39vh,480px);padding:16px}section>div{padding:0 0 8px}textarea{min-height:85px}input,textarea,.line{margin-bottom:15px}}
+</style>
+<header><h1>字笺 <small>ZIJIAN　/　文字制图</small></h1><small class="local">本机绘制 · 离线可用</small></header>
+<main>
+<aside>
+<div class="row"><label for="copy">卡片文字</label><small id="count"></small></div>
+<textarea id="copy" rows="3" placeholder="输入一句话，回车可以手动断行">灵感来得很慢，先写一句再说。</textarea>
+<label for="by">署名</label><input id="by" placeholder="留空也可以" value="随手记">
+<span class="label">画面风格</span><div class="line" id="themes" role="group" aria-label="画面风格">
+<button data-v="0"><i style="background:linear-gradient(145deg,#193459 50%,#9aa5ec 50%)"></i>星夜</button>
+<button data-v="1"><i style="background:linear-gradient(145deg,#adcbb7 50%,#185849 50%)"></i>松间</button>
+<button data-v="2"><i style="background:linear-gradient(145deg,#ffbd80 50%,#ef542f 50%)"></i>日落</button></div>
+<span class="label">画幅</span><div class="line" id="ratios" role="group" aria-label="画幅">
+<button data-v="0">竖版 3:4</button><button data-v="1">方形 1:1</button><button data-v="2">横版 16:9</button></div>
+<button id="save" class="primary">导出 PNG　↓</button>
+<div id="msg" role="status"></div>
+<div class="row"><span class="minor">按实际像素导出 · 文字不上传</span><button id="reset">恢复示例</button></div>
+</aside>
+<section><div><b>预览</b><small id="size"></small></div><div class="stage"><canvas id="art" aria-label="生成的卡片"></canvas></div></section>
+</main>
+<script id="renderer">
+function createCard(canvas, text, by, theme, ratio) {
+ const [W,H]=[[1080,1440],[1200,1200],[1920,1080]][ratio];
+ canvas.width=W; canvas.height=H;
+ const c=canvas.getContext('2d'), wide=ratio===2, tall=ratio===0;
+ const [top,bottom,sun,ink,far,mid,front,shade]=[
+ ['#0c1742','#7d89d4','#ffdfa4','#fff5de','#5f6fb7','#374688','#1c2a5a','#101939'],
+ ['#e2efda','#b6d2b6','#f5efc4','#134638','#90b49a','#538875','#236252','#0e473c'],
+ ['#ffeed6','#ffc586','#ff642f','#512425','#f6a05b','#e9713b','#bd4331','#732838']
+ ][theme];
+ let seed=7021;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const line=(x,y,x1,y1,col,w=2)=>{c.beginPath();c.moveTo(x,y);c.lineTo(x1,y1);c.lineWidth=w;c.strokeStyle=col;c.stroke()};
+ const circle=(x,y,r,col,stroke=false)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);if(stroke){c.strokeStyle=col;c.lineWidth=1.8;c.stroke()}else{c.fillStyle=col;c.fill()}};
+ const grad=c.createLinearGradient(0,0,0,H);grad.addColorStop(0,top);grad.addColorStop(1,bottom);c.fillStyle=grad;c.fillRect(0,0,W,H);
+ let sx=W*(wide?.775:.72),sy=H*(wide?.51:.66),r=Math.min(W,H)*(wide?.214:.155);
+ if(!theme)for(let j=0;j<190;j++){let x=rand()*W,y=rand()*H*.78;circle(x,y,rand()*2+.6,'#fffada91');if(j%13===0){line(x-6,y,x+6,y,'#fffada9f');line(x,y-7,x,y+7,'#fffada9f')}}
+ for(let j=1;j<=4;j++)circle(sx,sy,r*(1+j*.15),theme===0?'#fff5df30':ink+'22',true);
+ circle(sx,sy,r,sun);if(theme===0)for(let j=0;j<15;j++)circle(sx+(rand()-.5)*r,sy+(rand()-.5)*r,rand()*21,'#e7a46936');
+ const ridge=(x,i)=>H*((wide?.66:.72)+i*.072+(wide?.061:.041)*Math.sin(6*x/W+i*1.59)+.024*Math.cos(16*x/W+i*2.7)+.01*Math.sin(31*x/W+i));
+ for(let i=0;i<4;i++){
+  const col=[far,mid,front,shade][i];c.fillStyle=col;c.beginPath();c.moveTo(0,H);
+  for(let x=0;x<=W+3;x+=3)c.lineTo(x,ridge(x,i)+rand()*2);
+  c.lineTo(W,H);c.closePath();c.fill();
+  if(theme===1&&i>0)for(let j=0;j<165;j++){
+   let x=rand()*W,y=ridge(x,i)+6,h=(22+Math.pow(rand(),4)*60)*i*.95;
+   if(x<W*.54&&wide)h*=.4;
+   for(let z=0;z<4;z++){
+    let yy=y-h+z*h*.185,b=h*(.071+z*.022);
+    c.beginPath();c.moveTo(x,yy);c.lineTo(x-b,yy+h*.45);c.lineTo(x+b,yy+h*.45);c.fill();
+   }
+  }
+ }
+ if(theme)for(let j=0;j<3;j++){let x=sx-r*1.5-44*j,y=sy+25-37*(j%2)+rand()*20;line(x-14,y-6,x,y,ink,3);line(x,y,x+15,y-9,ink,3)}
+ const ax=W*(wide?.069:.087),ay=H*(wide?.126:.094);
+ c.fillStyle=ink;c.font='700 '+(wide?31:26)+'px Arial, sans-serif';c.textBaseline='middle';
+ c.fillText(['NIGHTFALL','IN THE PINES','AFTERGLOW'][theme],ax,ay);
+ line(ax,ay+40,ax+(wide?130:98),ay+40,ink,4);
+ const split=s=>typeof Intl!=='undefined'&&Intl.Segmenter?Array.from(new Intl.Segmenter('zh',{granularity:'grapheme'}).segment(s),v=>v.segment):Array.from(s);
+ const chars=split(text.trim()),bad=chars.length>100||split(by.trim()).length>20;
+ let lines=[],sz=wide?132:(tall?114:118),maxW=W*(wide?.48:.825),maxH=H*(wide?.36:.317);
+ if(!bad)for(;sz>=40;sz-=2){
+  c.font='bold '+sz+'px "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif';lines=[];
+  for(const para of text.trim().split(/\r?\n/)){
+   let a='';for(const s of split(para)){
+    if(a&&c.measureText(a+s).width>maxW){
+     if(/[，。？！、：；,.!?）》”]/.test(s)&&split(a).length>1){const q=split(a);a=q.pop();lines.push(q.join(''))}else{lines.push(a);a=''}
+    }a+=s
+   }lines.push(a);
+  }
+  if(lines.length*sz*1.29<=maxH&&lines.every(l=>c.measureText(l).width<maxW+1))break;
+ }
+ const error=bad||sz<40?'文字太长，请精简正文、换行或署名。':!text.trim()?'请先输入卡片文字。':'';
+ if(error)return error;
+ let ty=H*(wide?.375:.30)-(lines.length-1)*sz*.645;
+ for(const l of lines){c.fillText(l,ax,ty);ty+=sz*1.29}
+ if(by.trim()){
+  c.font='500 '+(wide?39:34)+'px "Microsoft YaHei", "PingFang SC", sans-serif';c.fillText('—  '+by.trim(),ax,H*(wide?.597:.505),maxW);
+ }
+ return '';
+}
+</script>
+<script>
+const el=id=>document.getElementById(id), canvas=el('art'), copy=el('copy'), by=el('by'), size=el('size'), save=el('save');
+let theme=0, ratio=0;
+function fit(){
+ const box=canvas.parentElement,margin=window.innerWidth<=860?28:60;
+ let f=Math.max(.01,Math.min((box.clientWidth-margin)/canvas.width,(box.clientHeight-margin)/canvas.height));
+ canvas.style.width=canvas.width*f+'px';canvas.style.height=canvas.height*f+'px';
+}
+function render(){
+ const error=createCard(canvas,copy.value,by.value,theme,ratio);
+ el('msg').textContent=error;
+ save.disabled=!!error;
+ size.textContent=canvas.width+' × '+canvas.height+' px';
+ el('count').textContent=Array.from(copy.value.trim()).length+' 字符';
+ for(const [id,v] of [['themes',theme],['ratios',ratio]])for(const b of el(id).children)b.setAttribute('aria-pressed',String(Number(b.dataset.v)===v));
+ fit();
+}
+for(const b of document.querySelectorAll('[data-v]'))b.onclick=()=>{if(b.parentElement.id==='themes')theme=Number(b.dataset.v);else ratio=Number(b.dataset.v);render()};
+el('reset').onclick=()=>{copy.value=copy.defaultValue;by.value=by.defaultValue;theme=0;ratio=0;render()};
+copy.oninput=by.oninput=render;
+save.onclick=()=>{if(save.disabled)return;canvas.toBlob(b=>{if(!b){el('msg').textContent='导出未完成，请更换浏览器重试。';return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='字笺-'+canvas.width+'x'+canvas.height+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)},'image/png')};
+window.onresize=fit;render();
+</script>
+</html>
