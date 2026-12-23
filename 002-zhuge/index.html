@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>逐格 · 离线表格对比</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff3fa;color:#142539;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1216px;margin:auto;padding:24px}header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;padding:17px 0}h1,h2,p{margin:0}h1{font-size:30px}h1 b{background:#142539;color:#c0fa89;border-radius:15px;padding:6px 14px;margin-right:12px}h2{font-size:18px}p,small,summary{color:#52627b}p{margin:10px 0;font-size:14px}button,.upload,select,input[type=search]{border:1px solid #cdd6e4;border-radius:10px;padding:9px 15px;background:white;color:#203554;font:inherit;font-weight:600;cursor:pointer}button:hover,.upload:hover{border-color:#2948cb}button:disabled{opacity:.37;cursor:default}.primary{background:#2948cb;color:white;border:1px solid #2948cb}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,.upload:focus-within{outline:3px solid #83bfff}section,.pane{background:white;padding:20px;border-radius:20px;margin:15px 0;box-shadow:0 3px 13px #21385808}.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.grid section{margin-bottom:0;min-width:0}.upload{margin-left:auto;font-size:14px}.upload input{width:1px;height:1px;opacity:0;position:absolute}textarea{border:1px solid #cfd9e8;border-radius:12px;background:#f9fbfe;width:100%;margin-top:12px;padding:14px;font:15px/1.65 Consolas,"Microsoft YaHei",monospace;white-space:pre;resize:vertical;tab-size:8;color:#172d46}.chip{padding:6px 13px;border-radius:9px;background:#f1f4fa;cursor:pointer}.chip:has(:checked){background:#e0e7ff;color:#2948cb}.chip:has(:disabled){opacity:.36;cursor:default}input[type=checkbox]{accent-color:#2948cb}nav{margin:9px 0 18px}nav strong{min-width:86px}#error{color:#a53620;background:#ffe5de;border-radius:13px;padding:15px;font-weight:bold;overflow-wrap:anywhere}#error:empty,[hidden]{display:none!important}.sheet{overflow:auto}.sheet svg{display:block;width:100%;height:auto;min-width:810px}#results{margin-top:17px}.push{margin-left:auto}summary{cursor:pointer;font-weight:600}details{padding:11px 0}#details details{border-bottom:1px solid #dae1ef;overflow-wrap:anywhere}#details p{white-space:pre-wrap;font-size:15px;color:#142539}.warn{color:#984118}input[type=search]{max-width:100%;cursor:text}footer{font-size:14px;color:#506582;margin:18px 0 36px}
+@media(max-width:780px){main{padding:12px}.grid{grid-template-columns:1fr;gap:3px}h1{font-size:23px}.push{margin-left:0}.pane,section{padding:14px}.row,nav{gap:8px}}
+</style>
+<main>
+<header><h1><b>逐格</b>表格版本对比</h1><div class="row"><button id="sale">报价示例</button><button id="staff">排班示例</button><button id="clear">清空</button></div></header>
+<p>直接从表格软件连表头复制两份数据，或读取 UTF-8 CSV / TSV。仅在本页内存处理。示例和清空会替换输入。</p>
+<div class="grid">
+<section><div class="row"><h2>01　旧表</h2><label class="upload">读入文件<input id="fileA" type="file" accept=".csv,.tsv,.txt"></label></div><textarea id="a" rows="5" aria-label="旧表" spellcheck="false" placeholder="粘贴旧版本，首行是列名"></textarea></section>
+<section><div class="row"><h2>02　新表</h2><label class="upload">读入文件<input id="fileB" type="file" accept=".csv,.tsv,.txt"></label></div><textarea id="b" rows="5" aria-label="新表" spellcheck="false" placeholder="粘贴新版本，允许调换行列"></textarea></section>
+</div>
+<section>
+<div class="row"><button id="read">读取表头</button><small id="state">先放入两张表，再选择匹配列。</small></div>
+<div id="settings" hidden>
+<nav id="keys"></nav><nav id="skip"></nav>
+<div class="row"><label><input id="trim" type="checkbox">去掉首尾空白后比较（含匹配值）</label><button class="primary push" id="run">开始对比</button></div>
+<details open><summary>前 4 条、前 5 列预览 · 蓝色为匹配列，浅黄为忽略列</summary><div class="sheet" id="preview"></div></details>
+</div>
+<div id="error" role="alert"></div>
+</section>
+<section id="results" hidden>
+<div class="row">
+<select id="status" aria-label="状态"><option>差异</option><option>修改</option><option>新增</option><option>移出</option><option>相同</option><option>全部</option></select>
+<input type="search" id="search" placeholder="查匹配值、差异字段或值" aria-label="搜索">
+<button class="push" id="download">导出筛选明细 CSV</button><button id="picture">保存本页摘要 SVG</button>
+</div>
+<p id="numbers" aria-live="polite"></p>
+<div class="sheet" id="report"></div>
+<div class="row"><button id="prev">上一页</button><button id="next">下一页</button><small>每条先展示一个字段，+N 表示还有 N 项。∅ 表示空值，— 表示无此记录或无差异。</small></div>
+<h2 style="margin-top:21px">展开本页明细</h2><div id="details"></div>
+<p class="warn">摘要可能省略长文本。明细 CSV 包含筛选的所有页，每个变化字段占一行。导入表格软件时请选择文本列，以保留前导零。分享前请检查内容。</p>
+</section>
+<footer>同名列对齐 · 严格文本比较 · 表头算第 1 条记录，跳过空白行 · 不读取 xlsx、格式或公式逻辑 · 刷新后需重新输入</footer>
+</main>
+<script id="engine">
+'use strict';
+const samples=[
+ ['货号,商品,单价,库存,备注\n001,帆布袋,39,18,杏色\n002,马克杯,49,12,"白底,蓝边"\n003,贴纸,9,50,三张装\n004,折叠伞,69,8,黑色',
+  '商品,库存,货号,单价,备注\n折叠伞,8,004,69,黑色\n帆布袋,18,001,399,杏色\n马克杯,9,002,49,"白底,蓝边"\n杯垫,30,005,15,软木'],
+ ['展位\t时段\t负责人\t更新时间\nA01\t上午\t小林\t10:00\nA01\t下午\t小宋\t10:00\nB02\t上午\t小陶\t10:00',
+  '展位\t时段\t负责人\t更新时间\nB02\t上午\t小陶\t11:20\nA01\t下午\t小周\t11:20\nA01\t上午\t小林\t11:20']
+];
+function parse(text,name='表格'){
+ const src=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+ if(!src.trim())throw Error(name+'还没有内容');
+ if(src.length>5000000)throw Error(name+'过大，请分批处理');
+ if(/[\x00-\x08\x0B\x0C\x0E-\x1f\uFFFD]/.test(src))throw Error(name+'含异常字符，请另存为 UTF-8 文本');
+ let q=false,sep=',';
+ for(let i=0;i<src.length;i++){
+  if(src[i]==='"')q=!q;
+  if(!q&&src[i]==='\t'){sep='\t';break}
+  if(!q&&src[i]==='\n')break;
+ }
+ const rows=[];let row=[],s='',quoted=false,closed=false,started=false;
+ function fail(msg){throw Error(name+'第 '+(rows.length+1)+' 条记录'+msg)}
+ function field(){row.push(s);s='';closed=false;started=false;if(row.length>80)fail('超过 80 列')}
+ for(let i=0;i<=src.length;i++){
+  const ch=i===src.length?'\n':src[i];
+  if(quoted){
+   if(ch!=='"')s+=ch;
+   else if(src[i+1]==='"'){s+='"';i++}
+   else {quoted=false;closed=true}
+  }else if(ch===sep||ch==='\n'){
+   if(ch==='\n'&&!row.length&&!started)continue;
+   field();
+   if(ch==='\n'){
+    if(rows.length&&rows[0].length!==row.length)fail('列数不对，应为 '+rows[0].length+' 列，实际 '+row.length+' 列');
+    rows.push(row);row=[];
+    if(rows.length>20001||rows.length*rows[0].length>300000)fail('超过处理上限，请拆分');
+   }
+  }else if(ch==='"'&&!started){quoted=true;started=true}
+  else if(closed||ch==='"')fail('引号格式错误');
+  else{started=true;s+=ch}
+ }
+ if(quoted)fail('引号没有闭合');
+ const h=rows.shift().map(x=>x.trim());
+ if(h.some(x=>!x)||new Set(h).size!==h.length)throw Error(name+'表头有空白或重名列');
+ return {h,rows,sep,name};
+}
+function readPair(a,b){
+ const left=parse(a,'旧表'),right=parse(b,'新表');
+ const missing=left.h.filter(k=>!right.h.includes(k)),extra=right.h.filter(k=>!left.h.includes(k));
+ if(missing.length||extra.length)throw Error(['表头不一致，请先统一列名',missing.length?'新表缺少 '+missing.join('、'):'',extra.length?'新表多出 '+extra.join('、'):''].filter(Boolean).join('。'));
+ return {left,right};
+}
+const norm=(s,trim)=>trim?s.trim():s;
+function index(sheet,keys,trim){
+ const m=new Map(),cols=keys.map(k=>sheet.h.indexOf(k));
+ sheet.rows.forEach((row,i)=>{
+  const vals=cols.map(x=>norm(row[x],trim));
+  if(vals.some(x=>!x.trim()))throw Error(sheet.name+'第 '+(i+2)+' 条记录的匹配值为空');
+  const id=JSON.stringify(vals);
+  if(m.has(id))throw Error(sheet.name+'第 '+m.get(id).line+'、'+(i+2)+' 条记录重复：'+vals.join(' / ')+'。请追加匹配列或修正数据');
+  m.set(id,{row,line:i+2,values:vals});
+ });
+ return m;
+}
+function compare(pair,keys,skip=[],trim=false){
+ const {left:a,right:b}=pair;
+ if(!keys.length)throw Error('请至少选一列作为匹配依据');
+ if([...keys,...skip].some(k=>!a.h.includes(k))||keys.some(k=>skip.includes(k)))throw Error('检查匹配列与忽略列');
+ const cols=a.h.filter(k=>!keys.includes(k)&&!skip.includes(k)).map(k=>[k,a.h.indexOf(k),b.h.indexOf(k)]);
+ const old=index(a,keys,trim),next=index(b,keys,trim),list=[],counts={修改:0,新增:0,移出:0,相同:0};
+ for(const id of new Set([...old.keys(),...next.keys()])){
+  const l=old.get(id),r=next.get(id),fields=[];
+  for(const [k,i,j] of cols){
+   const u=l?l.row[i]:'',v=r?r.row[j]:'';
+   if(!l||!r||norm(u,trim)!==norm(v,trim))fields.push([k,u,v]);
+  }
+  const kind=!l?'新增':!r?'移出':fields.length?'修改':'相同';
+  const values=(l||r).values;
+  counts[kind]++;
+  list.push({id,kind,values,label:values.join(' / '),before:l?.line||'',after:r?.line||'',fields});
+ }
+ const order=['修改','新增','移出','相同'];
+ list.sort((x,y)=>order.indexOf(x.kind)-order.indexOf(y.kind));
+ return {keys,skip,trim,list,counts,modified:list.reduce((n,x)=>n+(x.kind==='修改'?x.fields.length:0),0)};
+}
+function filterRows(report,status='差异',query=''){
+ const s=query.trim().toLowerCase();
+ return report.list.filter(r=>(status==='全部'||(status==='差异'?r.kind!=='相同':r.kind===status))&&(!s||[...r.values,...r.fields.flat()].some(x=>x.toLowerCase().includes(s))));
+}
+function csvCell(v){
+ let t=String(v);
+ if(/^\s*[=+\-@＝＋－＠]/u.test(t)||/^[\t\r\n]/.test(t))t="'"+t;
+ return '"'+t.replace(/"/g,'""')+'"';
+}
+function toCSV(report,rows){
+ const data=[['状态',...report.keys.map(k=>'匹配项·'+k),'旧记录','新记录','字段','旧值','新值']];
+ for(const r of rows)for(const f of r.fields.length?r.fields:[['','','']])data.push([r.kind,...r.values,r.before,r.after,...f]);
+ return '\uFEFF'+data.map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n';
+}
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+function shorten(s,w){
+ let n=0,v='';
+ for(const ch of String(s).replace(/\n/g,'↵').replace(/\t/g,'⇥')){
+  n+=ch.charCodeAt(0)>127?2:1.38;
+  if(n>w-2)return v+'…';
+  v+=ch;
+ }
+ return v;
+}
+const C={ink:'#142539',dim:'#52627b',orange:'#ac341e',blue:'#2948cb',green:'#087054',bg:'#f4f7fc'};
+function rect(x,y,w,h,f,r=0){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+f+'"/>'}
+function txt(t,x,y,z=32,col=C.ink,b=700){return '<text x="'+x+'" y="'+y+'" fill="'+col+'" font-size="'+z+'" font-weight="'+b+'">'+esc(t)+'</text>'}
+function svg(body){return '<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="620" viewBox="0 0 1560 620" font-family="Microsoft YaHei, PingFang SC, sans-serif">'+rect(0,0,1560,620,'#ffffff',26)+body+'</svg>'}
+function sheetSVG(pair,keys,skip){
+ let s='';
+ [pair.left,pair.right].forEach((a,i)=>{
+  const x=24+768*i,cols=a.h.slice(0,5),w=730/cols.length;
+  s+=rect(x,24,740,567,C.bg,20)+rect(x+26,48,119,60,i?C.green:C.blue,13)+txt(a.name,x+51,90,34,'#fff')+txt(a.rows.length+' 条数据  /  '+a.h.length+' 列',x+169,90,31,C.dim);
+  cols.forEach((k,j)=>{
+   const u=x+6+j*w,bg=keys.includes(k)?'#dfe6ff':skip.includes(k)?'#f1e7d4':'#ffffff';
+   s+=rect(u,136,w-6,420,bg,10)+txt(shorten(k,w/15+1.4),u+12,186,29,keys.includes(k)?C.blue:C.dim);
+   a.rows.slice(0,4).forEach((r,t)=>{
+    const y=211+t*84;
+    s+=rect(u+7,y,w-19,2,'#d8dfeb')+txt(shorten(r[j]||'∅',w/15+1),u+12,y+51,29,C.ink,500);
+   });
+  });
+ });
+ return svg(s);
+}
+function reportSVG(r,rows,page=0,status='差异',query=''){
+ const t=r.counts;
+ let s=rect(0,0,1560,102,C.ink,0)+txt('逐格',35,66,42,'#c0fa89')+txt(shorten('按 '+r.keys.join(' + ')+' 匹配',38),176,65,34,'white')+
+ txt('修改 '+t.修改+'   新增 '+t.新增+'   移出 '+t.移出+'   相同 '+t.相同,914,64,(r.list.length>99?22:29),'#fff');
+ s+=txt(shorten('当前 · '+status+(query?' / '+query:'')+'    '+rows.length+' 条',36),36,159,30,C.blue);
+ s+=txt(shorten('忽略列 · '+(r.skip.join('、')||'无'),33),615,159,27,C.dim)+txt('第 '+(page+1)+' / '+Math.max(1,Math.ceil(rows.length/4))+' 页',1300,159,27,C.dim);
+ s+=rect(23,183,1514,62,C.bg,12);
+ const X=[47,212,598,862,1215];
+ ['状态','匹配值','字段','旧值','新值'].forEach((v,i)=>s+=txt(v,X[i],226,29,C.dim));
+ rows.slice(page*4,page*4+4).forEach((o,i)=>{
+  const y=248+88*i,col={修改:C.orange,新增:C.green,移出:'#8237aa',相同:C.dim}[o.kind],f=o.fields[0]||['—','—','—'];
+  s+=rect(28,y+84,1500,2,'#e5eaf2')+rect(39,y+16,118,54,{修改:'#ffe4dc',新增:'#d6f7e9',移出:'#efdefa',相同:'#edf0f6'}[o.kind],13)+txt(o.kind,66,y+54,31,col);
+  s+=txt(shorten(o.label,21),X[1],y+55,33)+txt(shorten(f[0],o.fields.length>1?10:15)+(o.fields.length>1?' +'+(o.fields.length-1):''),X[2],y+55,31,C.dim);
+  s+=txt(shorten(!o.before?'—':f[1]||'∅',14),X[3],y+56,36)+txt('→',1112,y+54,35,C.dim)+txt(shorten(!o.after?'—':f[2]||'∅',16),X[4],y+56,36,col);
+ });
+ if(!rows.length)s+=txt('没有符合当前筛选的记录',540,431,39,C.dim);
+ return svg(s);
+}
+</script>
+<script>
+const $=id=>document.getElementById(id),chosen=id=>Array.from($(id).querySelectorAll('input:checked'),e=>e.value);
+let data,result,visible=[],page=0,loadId={a:0,b:0};
+function on(id,ev,fn){$(id).addEventListener(ev,fn)}
+function reset(full=false){
+ $('results').hidden=true;result=null;visible=[];page=0;$('error').textContent='';$('status').selectedIndex=0;$('search').value='';
+ $('report').replaceChildren();$('details').replaceChildren();
+ if(full){data=null;$('settings').hidden=true;$('preview').replaceChildren();$('keys').replaceChildren();$('skip').replaceChildren();$('state').textContent='输入已更新，请读取表头。'}
+}
+function configure(){
+ reset();const keys=chosen('keys');
+ for(const el of $('skip').querySelectorAll('input')){
+  el.disabled=keys.includes(el.value);if(el.disabled)el.checked=false;
+ }
+ $('preview').innerHTML=sheetSVG(data,keys,chosen('skip'));
+}
+function read(){
+ reset(true);
+ try{
+  data=readPair($('a').value,$('b').value);
+  $('state').textContent='旧表 '+data.left.rows.length+' 条，新表 '+data.right.rows.length+' 条。用不变且唯一的值匹配，可选多列。';
+  for(const id of ['keys','skip']){
+   const title=document.createElement('strong');title.textContent=id==='keys'?'匹配列':'忽略列';$(id).append(title);
+   data.left.h.forEach((k,i)=>{
+    const label=document.createElement('label'),el=document.createElement('input');
+    label.className='chip';el.type='checkbox';el.value=k;el.checked=i===0&&id==='keys';
+    el.addEventListener('change',configure);label.append(el,document.createTextNode(' '+k));$(id).append(label);
+   });
+  }
+  $('settings').hidden=false;configure();
+ }catch(e){$('error').textContent=e.message}
+}
+function draw(){
+ if(!result)return;
+ const status=$('status').value,query=$('search').value;
+ visible=filterRows(result,status,query);
+ page=Math.max(0,Math.min(page,Math.ceil(visible.length/4)-1));
+ $('prev').disabled=page===0;$('next').disabled=(page+1)*4>=visible.length;
+ $('download').disabled=$('picture').disabled=!visible.length;
+ $('numbers').textContent='全表按记录统计，已有记录共改动 '+result.modified+' 格。当前筛选 '+visible.length+' 条。搜索仅包括匹配值与明细。';
+ $('report').innerHTML=reportSVG(result,visible,page,status,query);
+ $('details').replaceChildren();
+ for(const r of visible.slice(4*page,4*page+4)){
+  let d=document.createElement('details'),s=document.createElement('summary');
+  s.textContent=[r.kind,r.label,'旧表第 '+(r.before||'—')+' 条','新表第 '+(r.after||'—')+' 条'].join('　');d.append(s);
+  for(const [k,a,b] of r.fields){
+   const p=document.createElement('p');
+   p.textContent=k+'　'+(r.before?JSON.stringify(a):'—')+'  →  '+(r.after?JSON.stringify(b):'—');d.append(p);
+  }
+  if(!r.fields.length)d.append(document.createTextNode('没有可列出的差异字段。'));
+  $('details').append(d);
+ }
+}
+function run(){
+ reset();
+ try{result=compare(data,chosen('keys'),chosen('skip'),$('trim').checked);draw();$('results').hidden=false;$('results').scrollIntoView({block:'start'})}
+ catch(e){$('error').textContent=e.message;$('error').scrollIntoView({block:'center'})}
+}
+function replace(pair){
+ if(($('a').value||$('b').value)&&!confirm('要替换两张表的当前输入吗？'))return;
+ loadId.a++;loadId.b++;$('a').value=pair[0];$('b').value=pair[1];$('trim').checked=false;
+ if(pair[0])read();else reset(true);
+}
+function save(filename,type,text){
+ const url=URL.createObjectURL(new Blob([text],{type}));
+ const anchor=document.createElement('a');anchor.href=url;anchor.download=filename;document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+on('sale','click',()=>replace(samples[0]));on('staff','click',()=>replace(samples[1]));on('clear','click',()=>replace(['','']));
+on('read','click',read);on('run','click',run);on('trim','change',configure);
+for(const [file,id] of [['fileA','a'],['fileB','b']]){
+ on(id,'input',()=>{loadId[id]++;reset(true)});
+ on(file,'change',async()=>{
+  const f=$(file).files[0];if(!f)return;const seq=++loadId[id];$(file).value='';reset(true);
+  try{
+   if(f.size>5000000)throw Error('单个文件请控制在 5 MB 以内');
+   const value=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());
+   if(seq!==loadId[id])return;$(id).value=value;reset(true);
+  }catch(e){if(seq===loadId[id]){$(id).value='';reset(true);$('error').textContent=e instanceof TypeError?'文件编码不符，请另存为 UTF-8 文本':e.message}}
+ });
+}
+for(const id of ['status','search'])on(id,id==='status'?'change':'input',()=>{page=0;draw()});
+on('prev','click',()=>{page--;draw()});on('next','click',()=>{page++;draw()});
+on('download','click',()=>save('逐格-筛选明细.csv','text/csv;charset=utf-8',toCSV(result,visible)));
+on('picture','click',()=>save('逐格-摘要-'+(page+1)+'.svg','image/svg+xml;charset=utf-8',reportSVG(result,visible,page,$('status').value,$('search').value)));
+</script>
+</html>
