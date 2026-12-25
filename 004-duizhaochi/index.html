@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>对照尺 · 双稿校对</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142f31;background:#f6f5ef;font:16px/1.5 'Microsoft YaHei',system-ui,sans-serif}main{width:min(1180px,94%);margin:0 auto 60px}
+header,nav,.row,.stats,.rail,.head,.actions,.cap{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding:22px 0 17px;border-bottom:1px solid #c1cfca;gap:15px}h1,h2,p{margin:0}h1{font-size:27px;letter-spacing:2px}h2{font-size:21px}small,.muted{color:#53706b;font-size:15px}.logo{display:inline-block;width:32px;height:34px;background:repeating-linear-gradient(162deg,#12594e 0 7px,transparent 7px 12px);transform:skewX(-11deg)}
+button,select,input,textarea{font:inherit;color:inherit}button,select,input{padding:9px 15px;border-radius:8px;background:#fff;border:1px solid #bdcbc4;max-width:100%}
+button,select{cursor:pointer}button:disabled{cursor:default;opacity:.5}button:not(:disabled):hover{border-color:#147666;background:#e2eee7;color:#15463d}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus{outline:3px solid #dba149;outline-offset:1px}
+.primary,.tabs button[aria-pressed=true]{background:#09594e;color:white;border-color:#09594e;font-weight:700}
+.end{margin-left:auto}nav{padding:22px 0 16px}.columns{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+article,.card{background:white;border-radius:12px;border:1px solid #d3ddd6;overflow:hidden;box-shadow:0 2px 3px #122d2011}
+.cap{padding:13px 17px;background:#e7ebe4}.cap strong{font-size:19px}.cap button,.rail button,header button{font-size:15px;padding:6px 12px}
+article+article .cap{background:#d7ece4}
+textarea{width:100%;border:0;display:block;height:305px;resize:vertical;padding:15px 20px;background:#fff;font-size:19px;line-height:1.85;outline-offset:-3px!important}
+.actions{padding:18px 0}.primary{padding-inline:25px}
+.hint{border-top:1px solid #d6dcd6;color:#57716e;padding:14px 0;font-size:15px}.warn{background:#fff0ce;color:#754811;border-left:5px solid #d69132;padding:12px 16px;margin:12px 0}
+#msg{margin-top:12px}#msg:empty{display:none}#msg.bad{background:#ffe5dd;border-color:#b4442c;color:#90341d}
+.stats{font-size:17px;margin:0 0 14px;gap:16px}#count{font-size:25px}.rail{margin:13px 0}.tabs{display:flex;flex-wrap:wrap;gap:6px}.tabs button{padding:7px 11px}
+#query{width:195px;padding:7px 12px}.row,.head{display:grid;grid-template-columns:102px minmax(0,1fr) minmax(0,1fr) 105px;gap:12px;padding:14px 17px}
+.row{border-bottom:1px solid #dae2dc;font-size:20px}.row:last-child{border:none}
+.head{font-size:15px;color:#49615a;background:#e9eee7;padding-block:10px;font-weight:bold}
+.kind{font-weight:bold;font-size:16px}.kind small{display:block;color:#b9482c;font-weight:500;font-size:14px}
+.cell{display:flex;align-items:baseline;gap:9px;min-width:0}.cell span{white-space:pre-wrap;overflow-wrap:anywhere}
+.num{flex-shrink:0;color:#778986;font:14px Consolas,monospace}.cell i{font:inherit}
+ins,del{font-weight:800;text-decoration:none;border-radius:3px;padding:1px 0}ins{background:#a3ebcc;color:#013e31;box-shadow:0 2px #169769}del{background:#ffdbce;color:#8d2e18;text-decoration:line-through}
+.move .kind{color:#455db6}.add .kind{color:#017053}.del .kind{color:#9f381e}.same{background:#fafbf8;color:#526c63}.done{background:#f3faf6}
+.row button{font-size:15px;padding:7px 9px}.done button{background:#d3ecdf;color:#044e3c}
+.empty{text-align:center;padding:32px 10px}.foot{font-size:14px;color:#526761;margin:13px 0}
+[hidden]{display:none!important}
+@media(max-width:800px){main{width:94%}.columns{grid-template-columns:1fr;gap:10px}textarea{height:195px;font-size:16px}button,select{font-size:15px;padding:8px 10px}header{padding:14px 0;gap:9px}h1{font-size:22px}header small{display:none}header .end{margin-left:auto}nav{padding:15px 0}.end{margin-left:0}.rail,.stats{gap:8px}#query{width:100%}.row{display:grid;grid-template-columns:1fr auto;font-size:17px;gap:8px;padding:13px}.cell{grid-column:1/-1}.num{min-width:50px}.cell .num:before{content:attr(data-side)' '}.row button{grid-area:1/2}.kind small{display:inline;margin-left:12px}.head{display:none}.actions .primary{flex:auto}.cap{padding:7px 12px}.cap .end{margin-left:auto}#count{font-size:21px}}
+</style>
+<main>
+<header><span class="logo"></span><h1>对照尺</h1><small>双稿校对　/　离线版</small><span class="end"></span><button id="load">打开项目</button><button id="save" disabled>保存项目</button></header>
+<div id="msg" class="warn" role="status"></div>
+<section id="form">
+<nav><h2>放入两版文字</h2><span class="end muted">试用样例</span><button id="notice">群通知</button><button id="photo">摄影交付单</button></nav>
+<div class="columns">
+<article><div class="cap"><strong>原稿</strong><small id="la"></small><button class="end" id="fileA">导入 TXT</button></div><textarea aria-label="原稿" id="older" spellcheck="false" placeholder="在这里粘贴旧版本"></textarea></article>
+<article><div class="cap"><strong>新版</strong><small id="lb"></small><button class="end" id="fileB">导入 TXT</button></div><textarea aria-label="新版" id="newer" spellcheck="false" placeholder="在这里粘贴新版本"></textarea></article>
+</div>
+<div class="actions"><button id="swap">互换两版</button><label class="end">切分方式　<select id="mode"><option value="line">按换行对比</option><option value="sentence">按句号切分</option></select></label><button class="primary" id="run">开始对比 →</button></div>
+<div class="hint">文字在本机处理。支持粘贴或导入 UTF-8 纯文本，不能直接识别图片和 Word 文件。忽略空行和每段首尾空白。新样例会替换两栏，请先保存要保留的内容。</div>
+</section>
+<section id="result" hidden>
+<nav><button id="back">← 返回原文</button><button id="again" hidden>改用按句号切分</button><span id="unit" class="muted"></span><span class="end"></span><button class="primary" id="download">导出清单 TXT</button></nav>
+<div class="stats"><strong id="count"></strong><span id="summary"></span><span id="checked" class="end"></span></div>
+<div class="rail"><div class="tabs" id="tabs"></div><input type="search" id="query" aria-label="查找两版原文" class="end" placeholder="查找两版原文"></div>
+<div class="card"><div class="head"><span>变更</span><span>原稿　/　行号</span><span>新版　/　行号</span><span>复核状态</span></div><div id="rows"></div></div>
+<p class="foot">绿底下划线为增加，橙色删除线为移除。移位按相对次序推测。相似段自动配对，重点标记仅作提示，请结合原稿复核。导出包含全部变化。</p>
+</section>
+<input hidden type="file" id="file" accept=".txt"><input hidden type="file" id="project" accept=".json">
+</main>
+<script id="engine">
+// 比较对象是文本单元。保留两边的原文，匹配键永远不改写显示文本。
+const examples = [
+  ['星河自习室临时通知\n本周六开放自习室。\n预约截止到周五18:00。\n请从北门进入。\n入场请带借阅证。\n座位按预约顺序分配。\n如有疑问请到一楼服务台。',
+   '星河自习室临时通知\n如有疑问请到一楼服务台。\n本周六不开放自习室。\n预约截止到周五16:00。\n入场请带借阅证。\n座位按预约顺序分配。\n周日增设二十个座位。'],
+  ['海边拍摄交付单\n精修照片交付12张。\n原片保留30天。\n加急费200元。\n成片以电子版交付。',
+   '海边拍摄交付单\n精修照片交付8张。原片保留7天。\n加急费200元。\n成片以电子版交付。']
+];
+const kinds = {edit:'修改',move:'移位',del:'删除',add:'新增',same:'相同'};
+function splitText(text,mode){
+  if(typeof text!=='string'||text.length>40000) throw Error('每版最多 4 万个字符，请分段处理。');
+  const rows=[];
+  text.replace(/\r\n?/g,'\n').split('\n').forEach((line,i)=>{
+    const list=mode==='sentence'?line.match(/[^。！？；]*[。！？；]+[”’」』）】]*|[^。！？；]+$/gu)||[]:[line];
+    list.forEach(part=>{
+      const value=part.trim();
+      if(!value)return;
+      if(Array.from(value).length>420)throw Error('单段超过 420 字，请选按句号切分，或手动换行。');
+      rows.push({value,line:i+1,num:rows.length+1});
+    });
+  });
+  if(rows.length>240)throw Error('每版最多 240 个单元，请分批比对。');
+  if(!rows.length)throw Error('请在原稿和新版各填入一段文字。');
+  return rows;
+}
+// 二元组多重集合，限制重复字符的权重，不把相同的单字无限复用。
+function features(s){
+  const chars=Array.from(s);
+  const pairs=new Map();
+  for(let i=0;i<chars.length-1;i++){
+    const key=chars[i]+chars[i+1];
+    pairs.set(key,(pairs.get(key)||0)+1);
+  }
+  return {chars,pairs};
+}
+function similarity(a,b){
+  let shared=0;
+  const [small,big]=a.pairs.size<=b.pairs.size?[a,b]:[b,a];
+  small.pairs.forEach((n,k)=>{ shared+=Math.min(n,big.pairs.get(k)||0) });
+  const score=2*shared/Math.max(1,a.chars.length+b.chars.length-2);
+  if(score<.48 && Math.max(a.chars.length,b.chars.length)<=8){
+    const n=diff(a.chars.join(''),b.chars.join('')).reduce((n,x)=>n+(x.kind==='='?Array.from(x.text).length:0),0);
+    if(n>=2 && n>=Math.max(a.chars.length,b.chars.length)-1) return .52;
+  }
+  return score;
+}
+// 字符级最长公共子序列，用于两侧高亮，保留非 BMP 字符。
+function diff(left,right){
+  const a=Array.from(left), b=Array.from(right);
+  const f=Array.from({length:a.length+1},()=>new Uint16Array(b.length+1));
+  for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)
+    f[i][j]=a[i]===b[j]?1+f[i+1][j+1]:Math.max(f[i+1][j],f[i][j+1]);
+  const runs=[];
+  function add(kind,text){
+    if(runs.length && runs[runs.length-1].kind===kind)runs[runs.length-1].text+=text;
+    else runs.push({kind,text});
+  }
+  for(let i=0,j=0;i<a.length||j<b.length;){
+    if(i<a.length&&j<b.length&&a[i]===b[j]){ add('=',a[i++]); j++; }
+    else if(i<a.length && (j===b.length||f[i+1][j]>=f[i][j+1]))add('-',a[i++]);
+    else add('+',b[j++]);
+  }
+  return runs;
+}
+// 保留原有相对次序的最长链。仅在确切匹配的单元间判断移位。
+function ordered(pairs){
+  const len=pairs.map(()=>1),prev=pairs.map(()=>-1),keep=new Set();
+  let end=-1;
+  pairs.forEach(([i,j],n)=>{
+    for(let k=0;k<n;k++) if(pairs[k][1]<j&&len[k]+1>len[n]){
+      prev[n]=k;len[n]=len[k]+1;
+    }
+    if(end<0||len[n]>len[end])end=n;
+  });
+  for(;end>=0;end=prev[end])keep.add(pairs[end][0]);
+  return keep;
+}
+function compare(oldText,newText,mode='line'){
+  const a=splitText(oldText,mode),b=splitText(newText,mode);
+  const A=new Map(),B=new Map(), warning=new Set(), counts={edit:0,del:0,add:0,move:0,same:0};
+  const pair=(i,j)=>{A.set(i,j);B.set(j,i)};
+  const queues=new Map(),dups=new Set();
+  for(const list of [a,b]){
+    const seen=new Set();
+    for(const r of list){if(seen.has(r.value))dups.add(r.value);seen.add(r.value)}
+  }
+  if(dups.size)warning.add('有重复内容，同文按出现顺序配对，请核对位置。');
+  if(mode==='line' && [...a,...b].some(x=>/[。！？；][”’」』）】]*\s*[^。！？；”’」』）】\s]/u.test(x.value)))
+    warning.add('有多句挤在同一行。可试试按句号切分。');
+  b.forEach(({value},j)=>{if(!queues.has(value))queues.set(value,[]);queues.get(value).push(j)});
+  a.forEach(({value},i)=>{const q=queues.get(value);if(q&&q.length)pair(i,q.shift())});
+  const keep=ordered([...A]),exact=new Set(A.keys());
+  const aa=a.map(x=>features(x.value)),bb=b.map(x=>features(x.value));
+  const cand=[],byA=new Map(),byB=new Map();
+  function rank(m,k,v){if(!m.has(k))m.set(k,[]);m.get(k).push(v)}
+  for(let i=0;i<a.length;i++) if(!A.has(i))
+    for(let j=0;j<b.length;j++) if(!B.has(j)){
+      const s=similarity(aa[i],bb[j]);
+      if(s>=.48){cand.push({i,j,s});rank(byA,i,s);rank(byB,j,s)}
+    }
+  function uniqueTop(vals,s){return vals.every(v=>v<=s)&&vals.filter(v=>s-v<.05).length===1}
+  for(const {i,j,s} of cand){
+    if(uniqueTop(byA.get(i),s)&&uniqueTop(byB.get(j),s))pair(i,j);
+  }
+  if(cand.some(x=>!A.has(x.i)||!B.has(x.j)))warning.add('多处文字相似，未确定的配对分列在新增或删除里。');
+  const rows=[];
+  function emit(kind,left,right){
+    const runs=diff(left?.value||'',right?.value||'');
+    const flags=[];
+    if(kind==='edit'||kind==='add'||kind==='del'){
+      const changes=runs.filter(r=>r.kind!=='=').map(r=>r.text).join('');
+      if(/[不无未免禁止勿非否]/.test(changes))flags.push('否定词');
+      if(/[0-9０-９零一二三四五六七八九十百千万两]/.test(changes))flags.push('数字');
+    }
+    counts[kind]++;
+    rows.push({id:rows.length,kind,left,right,runs,flags});
+  }
+  a.forEach((row,i)=>{
+    if(!A.has(i))emit('del',row,null);
+    else emit(!exact.has(i)?'edit':keep.has(i)?'same':'move',row,b[A.get(i)]);
+  });
+  b.forEach((row,j)=>{if(!B.has(j))emit('add',null,row)});
+  return {a,b,counts,rows,warnings:[...warning]};
+}
+function report(res,done,mode){
+  const rows=res.rows.filter(r=>r.kind!=='same');
+  const txt=['对照尺 · 变更清单',mode==='line'?'按换行对比':'按句号切分', '共 '+rows.length+' 处变化，已复核 '+rows.filter(r=>done.has(r.id)).length+' 处',...res.warnings];
+  if(!rows.length)txt.push('未发现变化（已忽略空行和首尾空白）');
+  const desc=(r)=>r?'第 '+r.line+' 行  '+r.value:'—';
+  rows.forEach(r=>txt.push('',(done.has(r.id)?'[已复核] ':'[待复核] ')+kinds[r.kind]+'  '+r.flags.join(' / '),'原稿  '+desc(r.left),'新版  '+desc(r.right)));
+  return txt.join('\r\n');
+}
+
+</script>
+<script>
+const $=id=>document.getElementById(id);
+let result,done=new Set(),filter='change',target;
+const field=()=>[$('older').value,$('newer').value,$('mode').value];
+const note=(text,bad=false)=>{$('msg').textContent=text;$('msg').classList.toggle('bad',bad)};
+function edit(){
+  result=null;done.clear();$('save').disabled=true;note('');
+  for(const [i,id] of ['la','lb'].entries())$(id).textContent=Array.from(field()[i]).length+' 字符';
+}
+function setInput(a,b,m){$('older').value=a;$('newer').value=b;$('mode').value=m;edit()}
+for(const id of ['older','newer','mode'])$(id).oninput=edit;
+function approve(){return !field().slice(0,2).some(Boolean)||confirm('替换当前内容和复核标记？未保存的工作将丢失。')}
+for(const [i,id] of ['notice','photo'].entries())$(id).onclick=()=>{if(approve())setInput(...examples[i],'line')};
+$('swap').onclick=()=>{const [a,b,m]=field();setInput(b,a,m)};
+function render(next,marks=[]){
+  result=next;done=new Set(marks);filter='change';$('query').value='';
+  $('form').hidden=true;$('result').hidden=false;$('save').disabled=false;
+  $('again').hidden=$('mode').value!=='line';
+  $('unit').textContent=$('mode').selectedOptions[0].text+'　'+result.a.length+' → '+result.b.length+' 段';
+  note(result.warnings.join('　'));paint();window.scrollTo(0,0);
+}
+function run(){try{render(compare(...field()))}catch(e){note(e.message,true)}}
+$('run').onclick=()=>{if(!result)run();else render(result,[...done])};
+$('again').onclick=()=>{
+  if(done.size&&!confirm('切换切分方式将重置复核标记，继续吗？'))return;
+  try{const next=compare(...field().slice(0,2),'sentence');$('mode').value='sentence';render(next)}catch(e){note(e.message,true)}
+};
+$('back').onclick=()=>{$('form').hidden=false;$('result').hidden=true;note('修改原文会清空复核状态。保持原文再点对比可返回结果。')};
+const add=(el,tag,txt='',cls='')=>{const c=document.createElement(tag);c.textContent=txt;c.className=cls;el.append(c);return c};
+function paint(){
+  const c=result.counts,total=result.rows.length-c.same;
+  $('count').textContent=total+' 处变化';
+  $('summary').textContent=Object.entries(kinds).map(([k,v])=>v+' '+c[k]).join('　');
+  $('checked').textContent='已复核 '+done.size+' / '+total;
+  $('tabs').replaceChildren();
+  for(const [k,label] of Object.entries({change:'全部变化',focus:'数字与否定',edit:'修改',move:'移位',add:'新增',del:'删除',todo:'待复核',all:'含相同'})){
+    const b=add($('tabs'),'button',label);b.setAttribute('aria-pressed',String(k===filter));b.onclick=()=>{filter=k;paint()};
+  }
+  const out=$('rows'),q=$('query').value.trim().toLowerCase();out.replaceChildren();
+  for(const r of result.rows){
+    if(!(filter==='all'||filter===r.kind||filter==='change'&&r.kind!=='same'||filter==='focus'&&r.flags.length||filter==='todo'&&r.kind!=='same'&&!done.has(r.id)))continue;
+    if(q&&![r.left,r.right].some(p=>p?.value.toLowerCase().includes(q)))continue;
+    const el=add(out,'div','','row '+r.kind+(done.has(r.id)?' done':''));
+    const label=add(el,'div',kinds[r.kind],'kind');
+    if(r.flags.length)add(label,'small',r.flags.join(' · '));
+    for(const [ix,p] of [r.left,r.right].entries()){
+      const col=add(el,'div','','cell'),num=add(col,'b',p?String(p.line).padStart(2,'0'):'—','num');
+      num.dataset.side=ix?'新':'原';
+      const txt=add(col,'span');
+      for(const {kind,text} of r.runs){
+        if(kind===(ix?'-':'+'))continue;
+        add(txt,kind==='='?'i':kind==='-'?'del':'ins',text);
+      }
+    }
+    if(r.kind!=='same'){
+      const b=add(el,'button',done.has(r.id)?'✓ 已复核':'标记复核');
+      b.setAttribute('aria-pressed',String(done.has(r.id)));
+      b.onclick=()=>{if(done.has(r.id))done.delete(r.id);else done.add(r.id);paint()};
+    }
+  }
+  if(!out.children.length)add(out,'p',total===0?'没有变化，选择「含相同」查看全文。':'当前筛选没有匹配项。','empty');
+}
+$('query').oninput=paint;
+function download(name,s){
+  const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([s],{type:'text/plain;charset=utf-8'}));
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+$('download').onclick=()=>download('变更清单.txt','\uFEFF'+report(result,done,$('mode').value));
+$('save').onclick=()=>download('对照尺.json',JSON.stringify({format:'duizhao/1',inputs:field(),marked:[...done]},null,2));
+for(const id of ['fileA','fileB'])$(id).onclick=()=>{target=id==='fileA'?'older':'newer';$('file').click()};
+$('load').onclick=()=>$('project').click();
+async function read(f,ext){
+  if(!f.name.toLowerCase().endsWith(ext)||f.size>1024*1024) throw Error('请选择 1 MB 以内的 '+ext+' 文件。');
+  let text;
+  try{text=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())}catch{throw Error('无法读取，请转存为 UTF-8 文本。')}
+  if(text.includes('\0'))throw Error('请检查文本编码，需为 UTF-8。');
+  return text;
+}
+$('file').onchange=async e=>{
+  const f=e.target.files[0],to=target;e.target.value='';if(!f)return;
+  try{
+    const t=await read(f,'.txt');if(t.length>40000)throw Error('文件内容超过 4 万字符。');
+    if($(to).value&&!confirm('替换这一栏的内容并清空复核标记？'))return;
+    $(to).value=t;edit();
+  }catch(err){note(err.message,true)}
+};
+$('project').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const p=JSON.parse(await read(f,'.json'));
+    if(p?.format!=='duizhao/1'||!Array.isArray(p.inputs)||p.inputs.length!==3||!['line','sentence'].includes(p.inputs[2])||!Array.isArray(p.marked))throw Error();
+    const next=compare(...p.inputs);
+    if(!p.marked.every(i=>Number.isInteger(i)&&next.rows[i]&&next.rows[i].kind!=='same'))throw Error();
+    if(approve()){setInput(...p.inputs);render(next,p.marked)}
+  }catch{note('无法打开项目，请使用对照尺导出的完整 JSON 文件。',true)}
+};
+edit();
+</script>
+</html>
